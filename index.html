@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Controle de Almoxarifado</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1150px; margin: 0 auto; }
+
+    header {
+      background: var(--card);
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+
+    header h1 { font-size: 1.5rem; color: var(--primary); }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 10px 18px;
+      border: none;
+      background: var(--card);
+      color: var(--text);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      transition: 0.2s;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    .tab-btn:hover:not(.active) { background: #e2e8f0; }
+
+    .card {
+      background: var(--card);
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+      margin-bottom: 20px;
+    }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    h2 { font-size: 1.2rem; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 15px;
+      margin-bottom: 15px;
+    }
+
+    .form-group { display: flex; flex-direction: column; }
+    label { font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: var(--muted); }
+    input, select {
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
+
+    button.btn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn-primary { background: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); }
+    .btn-success:hover { background: #15803d; }
+    .btn-danger { background: var(--danger); }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-warning { background: var(--warning); }
+    .btn-warning:hover { background: #b45309; }
+    .btn-secondary { background: var(--muted); }
+    .btn-secondary:hover { background: #475569; }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
+    th { background: #f8fafc; font-weight: 600; color: var(--muted); }
+    tr:hover { background: #f8fafc; }
+
+    .badge {
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-low { background: #fef3c7; color: #92400e; }
+    .badge-zero { background: #fee2e2; color: #991b1b; }
+    .badge-in { background: #dbeafe; color: #1e40af; }
+    .badge-out { background: #ffedd5; color: #9a3412; }
+
+    .search-bar { margin-bottom: 15px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .search-bar input { flex: 1; min-width: 220px; }
+
+    .alert {
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 15px;
+      font-weight: 600;
+      display: none;
+    }
+    .alert-success { background: #dcfce7; color: #166534; }
+    .alert-error { background: #fee2e2; color: #991b1b; }
+
+    .backup-info {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      padding: 12px 15px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .table-responsive { overflow-x: auto; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div>
+      <h1>📦 Controle de Almoxarifado</h1>
+      <small style="color: var(--muted);" id="ultimoBackupTexto">Último backup salvo: Nunca</small>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary btn-sm" onclick="fazerBackupJSON()" title="Baixa um arquivo seguro com todos os dados">💾 Salvar Backup</button>
+      <button class="btn btn-warning btn-sm" onclick="document.getElementById('inputRestaurar').click()" title="Carrega um arquivo de backup salvo anteriormente">📂 Restaurar Backup</button>
+      <input type="file" id="inputRestaurar" accept=".json" style="display: none;" onchange="restaurarBackupJSON(event)">
+      <button class="btn btn-secondary btn-sm" onclick="exportarCSV('estoque')">📊 Excel Estoque</button>
+      <button class="btn btn-secondary btn-sm" onclick="exportarCSV('historico')">📋 Excel Histórico</button>
+    </div>
+  </header>
+
+  <div class="backup-info">
+    <span><strong>🛡️ Segurança de Dados:</strong> Seus registros ficam salvos automaticamente neste navegador. Para não correr risco de perder nada se o computador formatar ou limpar o cache, clique em <strong>"Salvar Backup"</strong> ao final do dia.</span>
+  </div>
+
+  <div id="alerta" class="alert"></div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="abrirAba('estoque', this)">📊 Estoque Atual</button>
+    <button class="tab-btn" onclick="abrirAba('saida', this)">📤 Registrar Saída</button>
+    <button class="tab-btn" onclick="abrirAba('entrada', this)">📥 Registrar Entrada</button>
+    <button class="tab-btn" onclick="abrirAba('cadastro', this)">➕ Novo Material</button>
+    <button class="tab-btn" onclick="abrirAba('historico', this)">📋 Histórico de Movimentações</button>
+  </div>
+
+  <!-- ABA 1: ESTOQUE ATUAL -->
+  <div id="estoque" class="section active card">
+    <h2>Saldo de Materiais em Estoque</h2>
+    <div class="search-bar">
+      <input type="text" id="buscaEstoque" placeholder="Buscar material por nome ou código..." onkeyup="renderizarEstoque()">
+    </div>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Material</th>
+            <th>Unidade</th>
+            <th>Saldo Atual</th>
+            <th>Mínimo</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tabelaEstoque"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ABA 2: REGISTRAR SAÍDA -->
+  <div id="saida" class="section card">
+    <h2>Registrar Saída de Material (Baixa Automática)</h2>
+    <form onsubmit="registrarSaida(event)">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Material *</label>
+          <select id="saidaMaterial" required></select>
+        </div>
+        <div class="form-group">
+          <label>Quantidade Retirada *</label>
+          <input type="number" id="saidaQtd" min="0.01" step="any" required>
+        </div>
+        <div class="form-group">
+          <label>Quem Pegou (Solicitante) *</label>
+          <input type="text" id="saidaPessoa" list="listaPessoas" placeholder="Ex: João Silva" required>
+        </div>
+        <div class="form-group">
+          <label>Para Onde Foi (Destino / Setor / Obra) *</label>
+          <input type="text" id="saidaDestino" list="listaDestinos" placeholder="Ex: Manutenção / Obra B" required>
+        </div>
+        <div class="form-group">
+          <label>Data da Saída *</label>
+          <input type="date" id="saidaData" required>
+        </div>
+        <div class="form-group">
+          <label>Observação</label>
+          <input type="text" id="saidaObs" placeholder="Opcional">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-danger">Confirmar Saída e Descontar Estoque</button>
+    </form>
+  </div>
+
+  <!-- ABA 3: REGISTRAR ENTRADA -->
+  <div id="entrada" class="section card">
+    <h2>Registrar Entrada de Material (Reposição)</h2>
+    <form onsubmit="registrarEntrada(event)">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Material *</label>
+          <select id="entradaMaterial" required></select>
+        </div>
+        <div class="form-group">
+          <label>Quantidade Recebida *</label>
+          <input type="number" id="entradaQtd" min="0.01" step="any" required>
+        </div>
+        <div class="form-group">
+          <label>Fornecedor / Origem *</label>
+          <input type="text" id="entradaOrigem" placeholder="Ex: Fornecedor ABC / NF 123" required>
+        </div>
+        <div class="form-group">
+          <label>Data da Entrada *</label>
+          <input type="date" id="entradaData" required>
+        </div>
+        <div class="form-group">
+          <label>Recebido Por</label>
+          <input type="text" id="entradaPessoa" list="listaPessoas" placeholder="Nome do conferente">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-success">Confirmar Entrada e Somar Estoque</button>
+    </form>
+  </div>
+
+  <!-- ABA 4: CADASTRAR NOVO MATERIAL -->
+  <div id="cadastro" class="section card">
+    <h2>Cadastrar Novo Material</h2>
+    <form onsubmit="cadastrarMaterial(event)">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Código (Opcional)</label>
+          <input type="text" id="cadCodigo" placeholder="Ex: MAT-001">
+        </div>
+        <div class="form-group">
+          <label>Nome do Material *</label>
+          <input type="text" id="cadNome" placeholder="Ex: Luva de Raspa" required>
+        </div>
+        <div class="form-group">
+          <label>Unidade de Medida *</label>
+          <select id="cadUnidade">
+            <option value="UN">Unidade (UN)</option>
+            <option value="CX">Caixa (CX)</option>
+            <option value="KG">Quilo (KG)</option>
+            <option value="M">Metro (M)</option>
+            <option value="L">Litro (L)</option>
+            <option value="PC">Peça (PC)</option>
+            <option value="PAR">Par (PAR)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Estoque Inicial *</label>
+          <input type="number" id="cadSaldo" min="0" step="any" value="0" required>
+        </div>
+        <div class="form-group">
+          <label>Estoque Mínimo (Alerta)</label>
+          <input type="number" id="cadMinimo" min="0" step="any" value="5">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Salvar Material</button>
+    </form>
+  </div>
+
+  <!-- ABA 5: HISTÓRICO -->
+  <div id="historico" class="section card">
+    <h2>Histórico de Entradas e Saídas</h2>
+    <div class="search-bar">
+      <input type="text" id="buscaHistorico" placeholder="Filtrar por material, pessoa ou destino..." onkeyup="renderizarHistorico()">
+      <select id="filtroTipo" onchange="renderizarHistorico()">
+        <option value="TODOS">Todas as Movimentações</option>
+        <option value="SAIDA">Apenas Saídas</option>
+        <option value="ENTRADA">Apenas Entradas</option>
+      </select>
+    </div>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Tipo</th>
+            <th>Material</th>
+            <th>Qtd</th>
+            <th>Quem Pegou / Recebeu</th>
+            <th>Para Onde Foi / Origem</th>
+            <th>Obs</th>
+            <th>Ação</th>
+          </tr>
+        </thead>
+        <tbody id="tabelaHistorico"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Listas de preenchimento automático baseadas no histórico -->
+<datalist id="listaPessoas"></datalist>
+<datalist id="listaDestinos"></datalist>
+
+<script>
+  // Carrega dados salvos no navegador ou inicia vazio/exemplo
+  let materiais = JSON.parse(localStorage.getItem('almox_materiais')) || [];
+  let movimentacoes = JSON.parse(localStorage.getItem('almox_movimentacoes')) || [];
+
+  function salvarDados() {
+    localStorage.setItem('almox_materiais', JSON.stringify(materiais));
+    localStorage.setItem('almox_movimentacoes', JSON.stringify(movimentacoes));
+    atualizarTudo();
+  }
+
+  function mostrarAlerta(mensagem, tipo = 'success') {
+    const el = document.getElementById('alerta');
+    el.textContent = mensagem;
+    el.className = `alert alert-${tipo}`;
+    el.style.display = 'block';
+    setTimeout(() => { el.style.display = 'none'; }, 4500);
+  }
+
+  function abrirAba(idAba, botao) {
+    document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.getElementById(idAba).classList.add('active');
+    if (botao) botao.classList.add('active');
+  }
+
+  function dataHoje() {
+    return new Date().toISOString().split('T')[0];
+  }
+
+  function formatarDataBR(dataISO) {
+    if (!dataISO) return '-';
+    const [ano, mes, dia] = dataISO.split('-');
+    return `${dia}/${mes}/${ano}`;
+  }
+
+  // --- SISTEMA DE BACKUP E RESTAURAÇÃO ---
+  function fazerBackupJSON() {
+    const dadosBackup = {
+      versao: 1,
+      dataBackup: new Date().toISOString(),
+      materiais: materiais,
+      movimentacoes: movimentacoes
+    };
+
+    const jsonStr = JSON.stringify(dadosBackup, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `backup_almoxarifado_${dataHoje()}.json`;
+    link.click();
+
+    const agora = new Date().toLocaleString('pt-BR');
+    localStorage.setItem('almox_ultimo_backup', agora);
+    atualizarTextoBackup();
+    mostrarAlerta('Arquivo de backup salvo com sucesso! Guarde-o em local seguro.');
+  }
+
+  function restaurarBackupJSON(event) {
+    const arquivo = event.target.files[0];
+    if (!arquivo) return;
+
+    const leitor = new FileReader();
+    leitor.onload = function(e) {
+      try {
+        const dados = JSON.parse(e.target.result);
+        if (!Array.isArray(dados.materiais) || !Array.isArray(dados.movimentacoes)) {
+          throw new Error('Formato inválido');
+        }
+
+        if (confirm(`Deseja restaurar este backup? Isso substituirá os dados atuais pelos dados do arquivo (${dados.materiais.length} materiais e ${dados.movimentacoes.length} movimentações).`)) {
+          materiais = dados.materiais;
+          movimentacoes = dados.movimentacoes;
+          salvarDados();
+          mostrarAlerta('Backup restaurado com sucesso!');
+        }
+      } catch (erro) {
+        mostrarAlerta('Erro ao ler o arquivo. Certifique-se de selecionar um arquivo .json válido gerado por este sistema.', 'error');
+      }
+      event.target.value = ''; // Limpa o input para permitir carregar o mesmo arquivo novamente se precisar
+    };
+    leitor.readAsText(arquivo);
+  }
+
+  function atualizarTextoBackup() {
+    const ultimo = localStorage.getItem('almox_ultimo_backup');
+    if (ultimo) {
+      document.getElementById('ultimoBackupTexto').textContent = `Último backup salvo: ${ultimo}`;
+    }
+  }
+
+  // --- OPERAÇÕES DO ALMOXARIFADO ---
+  function cadastrarMaterial(e) {
+    e.preventDefault();
+    const codigo = document.getElementById('cadCodigo').value.trim() || `MAT-${Date.now().toString().slice(-4)}`;
+    const nome = document.getElementById('cadNome').value.trim();
+    const unidade = document.getElementById('cadUnidade').value;
+    const saldo = parseFloat(document.getElementById('cadSaldo').value);
+    const minimo = parseFloat(document.getElementById('cadMinimo').value) || 0;
+
+    const novo = { id: Date.now(), codigo, nome, unidade, saldo, minimo };
+    materiais.push(novo);
+
+    if (saldo > 0) {
+      movimentacoes.unshift({
+        id: Date.now() + 1,
+        tipo: 'ENTRADA',
+        materialId: novo.id,
+        materialNome: novo.nome,
+        unidade: novo.unidade,
+        qtd: saldo,
+        pessoa: 'Cadastro Inicial',
+        destino: 'Estoque Inicial',
+        data: dataHoje(),
+        obs: 'Saldo inicial no cadastro'
+      });
+    }
+
+    e.target.reset();
+    salvarDados();
+    mostrarAlerta(`Material "${nome}" cadastrado com sucesso!`);
+    abrirAba('estoque', document.querySelectorAll('.tab-btn')[0]);
+  }
+
+  function registrarSaida(e) {
+    e.preventDefault();
+    const materialId = parseInt(document.getElementById('saidaMaterial').value);
+    const qtd = parseFloat(document.getElementById('saidaQtd').value);
+    const pessoa = document.getElementById('saidaPessoa').value.trim();
+    const destino = document.getElementById('saidaDestino').value.trim();
+    const data = document.getElementById('saidaData').value;
+    const obs = document.getElementById('saidaObs').value.trim();
+
+    const material = materiais.find(m => m.id === materialId);
+    if (!material) return mostrarAlerta('Cadastre ou selecione um material válido.', 'error');
+
+    if (qtd > material.saldo) {
+      return mostrarAlerta(`Saldo insuficiente! Estoque atual de "${material.nome}": ${material.saldo} ${material.unidade}.`, 'error');
+    }
+
+    material.saldo = Number((material.saldo - qtd).toFixed(4));
+
+    movimentacoes.unshift({
+      id: Date.now(),
+      tipo: 'SAIDA',
+      materialId: material.id,
+      materialNome: material.nome,
+      unidade: material.unidade,
+      qtd,
+      pessoa,
+      destino,
+      data,
+      obs
+    });
+
+    e.target.reset();
+    document.getElementById('saidaData').value = dataHoje();
+    salvarDados();
+    mostrarAlerta(`Saída registrada! Novo saldo de "${material.nome}": ${material.saldo} ${material.unidade}.`);
+  }
+
+  function registrarEntrada(e) {
+    e.preventDefault();
+    const materialId = parseInt(document.getElementById('entradaMaterial').value);
+    const qtd = parseFloat(document.getElementById('entradaQtd').value);
+    const origem = document.getElementById('entradaOrigem').value.trim();
+    const data = document.getElementById('entradaData').value;
+    const pessoa = document.getElementById('entradaPessoa').value.trim() || 'Almoxarifado';
+
+    const material = materiais.find(m => m.id === materialId);
+    if (!material) return mostrarAlerta('Cadastre ou selecione um material válido.', 'error');
+
+    material.saldo = Number((material.saldo + qtd).toFixed(4));
+
+    movimentacoes.unshift({
+      id: Date.now(),
+      tipo: 'ENTRADA',
+      materialId: material.id,
+      materialNome: material.nome,
+      unidade: material.unidade,
+      qtd,
+      pessoa,
+      destino: origem,
+      data,
+      obs: 'Reposição de estoque'
+    });
+
+    e.target.reset();
+    document.getElementById('entradaData').value = dataHoje();
+    salvarDados();
+    mostrarAlerta(`Entrada registrada! Novo saldo de "${material.nome}": ${material.saldo} ${material.unidade}.`);
+  }
+
+  function estornarMovimentacao(idMov) {
+    const index = movimentacoes.findIndex(m => m.id === idMov);
+    if (index === -1) return;
+
+    const mov = movimentacoes[index];
+    if (!confirm(`Deseja realmente estornar esta ${mov.tipo.toLowerCase()} de ${mov.qtd} ${mov.unidade} de "${mov.materialNome}"? O saldo será revertido.`)) return;
+
+    const material = materiais.find(m => m.id === mov.materialId);
+    if (material) {
+      if (mov.tipo === 'SAIDA') {
+        material.saldo = Number((material.saldo + mov.qtd).toFixed(4));
+      } else {
+        material.saldo = Math.max(0, Number((material.saldo - mov.qtd).toFixed(4)));
+      }
+    }
+
+    movimentacoes.splice(index, 1);
+    salvarDados();
+    mostrarAlerta('Movimentação estornada e saldo atualizado!');
+  }
+
+  function excluirMaterial(id) {
+    const mat = materiais.find(m => m.id === id);
+    if (!confirm(`Excluir o material "${mat.nome}" do cadastro?`)) return;
+    materiais = materiais.filter(m => m.id !== id);
+    salvarDados();
+    mostrarAlerta('Material excluído.');
+  }
+
+  function atalhoSaida(id) {
+    abrirAba('saida', document.querySelectorAll('.tab-btn')[1]);
+    document.getElementById('saidaMaterial').value = id;
+    document.getElementById('saidaQtd').focus();
+  }
+
+  function atalhoEntrada(id) {
+    abrirAba('entrada', document.querySelectorAll('.tab-btn')[2]);
+    document.getElementById('entradaMaterial').value = id;
+    document.getElementById('entradaQtd').focus();
+  }
+
+  // --- RENDERIZAÇÕES ---
+  function renderizarEstoque() {
+    const termo = document.getElementById('buscaEstoque').value.toLowerCase();
+    const tbody = document.getElementById('tabelaEstoque');
+    tbody.innerHTML = '';
+
+    const filtrados = materiais.filter(m =>
+      m.nome.toLowerCase().includes(termo) || m.codigo.toLowerCase().includes(termo)
+    );
+
+    if (filtrados.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Nenhum material cadastrado. Clique na aba "+ Novo Material" para começar.</td></tr>';
+      return;
+    }
+
+    filtrados.forEach(m => {
+      let badge = '<span class="badge badge-ok">Normal</span>';
+      if (m.saldo <= 0) badge = '<span class="badge badge-zero">Zerado</span>';
+      else if (m.saldo <= m.minimo) badge = '<span class="badge badge-low">Estoque Baixo</span>';
+
+      tbody.innerHTML += `
+        <tr>
+          <td><strong>${m.codigo}</strong></td>
+          <td>${m.nome}</td>
+          <td>${m.unidade}</td>
+          <td><strong>${m.saldo}</strong></td>
+          <td>${m.minimo}</td>
+          <td>${badge}</td>
+          <td>
+            <button class="btn btn-danger btn-sm" onclick="atalhoSaida(${m.id})">- Saída</button>
+            <button class="btn btn-success btn-sm" onclick="atalhoEntrada(${m.id})">+ Entrada</button>
+            <button class="btn btn-secondary btn-sm" onclick="excluirMaterial(${m.id})">Excluir</button>
+          </td>
+        </tr>
+      `;
+    });
+  }
+
+  function renderizarSelectsEListas() {
+    const selSaida = document.getElementById('saidaMaterial');
+    const selEntrada = document.getElementById('entradaMaterial');
+    const opcoes = materiais.map(m =>
+      `<option value="${m.id}">${m.codigo} - ${m.nome} (Saldo: ${m.saldo} ${m.unidade})</option>`
+    ).join('');
+
+    selSaida.innerHTML = opcoes || '<option value="">Cadastre um material primeiro</option>';
+    selEntrada.innerHTML = opcoes || '<option value="">Cadastre um material primeiro</option>';
+
+    // Sugestões automáticas de pessoas e destinos já usados
+    const pessoasUnicas = [...new Set(movimentacoes.map(m => m.pessoa).filter(p => p && p !== 'Cadastro Inicial'))];
+    const destinosUnicos = [...new Set(movimentacoes.filter(m => m.tipo === 'SAIDA').map(m => m.destino).filter(Boolean))];
+
+    document.getElementById('listaPessoas').innerHTML = pessoasUnicas.map(p => `<option value="${p}">`).join('');
+    document.getElementById('listaDestinos').innerHTML = destinosUnicos.map(d => `<option value="${d}">`).join('');
+  }
+
+  function renderizarHistorico() {
+    const termo = document.getElementById('buscaHistorico').value.toLowerCase();
+    const tipoFiltro = document.getElementById('filtroTipo').value;
+    const tbody = document.getElementById('tabelaHistorico');
+    tbody.innerHTML = '';
+
+    const filtrados = movimentacoes.filter(mov => {
+      const bateTipo = tipoFiltro === 'TODOS' || mov.tipo === tipoFiltro;
+      const bateTexto = mov.materialNome.toLowerCase().includes(termo) ||
+                        mov.pessoa.toLowerCase().includes(termo) ||
+                        mov.destino.toLowerCase().includes(termo);
+      return bateTipo && bateTexto;
+    });
+
+    if (filtrados.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Nenhuma movimentação registrada.</td></tr>';
+      return;
+    }
+
+    filtrados.forEach(mov => {
+      const badge = mov.tipo === 'SAIDA'
+        ? '<span class="badge badge-out">SAÍDA</span>'
+        : '<span class="badge badge-in">ENTRADA</span>';
+
+      tbody.innerHTML += `
+        <tr>
+          <td>${formatarDataBR(mov.data)}</td>
+          <td>${badge}</td>
+          <td><strong>${mov.materialNome}</strong></td>
+          <td>${mov.qtd} ${mov.unidade}</td>
+          <td>${mov.pessoa}</td>
+          <td>${mov.destino}</td>
+          <td>${mov.obs || '-'}</td>
+          <td><button class="btn btn-secondary btn-sm" onclick="estornarMovimentacao(${mov.id})">Estornar</button></td>
+        </tr>
+      `;
+    });
+  }
+
+  function exportarCSV(tipo) {
+    let csv = '\uFEFF';
+    if (tipo === 'estoque') {
+      csv += 'Codigo;Material;Unidade;Saldo Atual;Estoque Minimo\n';
+      materiais.forEach(m => {
+        csv += `${m.codigo};${m.nome};${m.unidade};${m.saldo};${m.minimo}\n`;
+      });
+    } else {
+      csv += 'Data;Tipo;Material;Quantidade;Unidade;Quem Pegou/Recebeu;Para Onde Foi/Origem;Observacao\n';
+      movimentacoes.forEach(mov => {
+        csv += `${formatarDataBR(mov.data)};${mov.tipo};${mov.materialNome};${mov.qtd};${mov.unidade};${mov.pessoa};${mov.destino};${mov.obs || ''}\n`;
+      });
+    }
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `almoxarifado_${tipo}_${dataHoje()}.csv`;
+    link.click();
+  }
+
+  function atualizarTudo() {
+    renderizarEstoque();
+    renderizarSelectsEListas();
+    renderizarHistorico();
+    atualizarTextoBackup();
+  }
+
+  document.getElementById('saidaData').value = dataHoje();
+  document.getElementById('entradaData').value = dataHoje();
+  atualizarTudo();
+</script>
+
+</body>
+</html>
